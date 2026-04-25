@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App Debug</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .debug-info {
+            background: #f0f0f0;
+            padding: 10px;
+            margin: 10px 0;
+            border-left: 4px solid #007cba;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .debug-info h4 {
+            margin: 0 0 10px 0;
+            color: #007cba;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1 class="app-title">Weather App Debug</h1>
+            <div class="location-controls">
+                <div class="search-box">
+                    <input type="text" id="city-input" placeholder="Search for a city..." value="London">
+                    <button id="city-input-btn">Search</button>
+                </div>
+                <button id="location-btn" class="location-btn">📍</button>
+            </div>
+        </header>
+
+        <div class="debug-info">
+            <h4>Debug Information</h4>
+            <div id="debug-log"></div>
+        </div>
+
+        <section class="current-weather-section">
+            <div class="weather-card current-weather">
+                <div id="current-weather-info" style="display: none;">
+                    <div class="location-info">
+                        <h2 id="city-name"></h2>
+                        <p id="current-date"></p>
+                    </div>
+                    
+                    <div class="weather-main">
+                        <img id="weather-icon" src="" alt="" class="weather-icon">
+                        <div class="temp-section">
+                            <h3 id="temperature"></h3>
+                            <p id="description"></p>
+                        </div>
+                    </div>
+                    
+                    <div class="weather-details">
+                        <div class="detail-item">
+                            <i class="fas fa-wind"></i>
+                            <div>
+                                <p class="detail-label">Wind Speed</p>
+                                <p id="wind-speed" class="detail-value"></p>
+                            </div>
+                        </div>
+                        <div class="detail-item">
+                            <i class="fas fa-tint"></i>
+                            <div>
+                                <p class="detail-label">Humidity</p>
+                                <p id="humidity" class="detail-value"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="loading-overlay" class="loading-overlay" style="display: none;">
+        <div class="loading-spinner">
+            <p>Loading weather data...</p>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <script>
+        const CONFIG = {
+            API: {
+                OPENWEATHER: {
+                    BASE_URL: 'https://api.openweathermap.org/data/2.5',
+                    KEY: 'f00c38e0279b7bc85480c3fe775d518c'
+                }
+            }
+        };
+
+        function debugLog(message) {
+            console.log(message);
+            const debugDiv = $('#debug-log');
+            debugDiv.append(`<div>${new Date().toLocaleTimeString()}: ${message}</div>`);
+            debugDiv.scrollTop(debugDiv[0].scrollHeight);
+        }
+
+        function showSimpleToast(message, type = 'info') {
+            debugLog(`Toast (${type}): ${message}`);
+            alert(`${type.toUpperCase()}: ${message}`);
+        }
+
+        $(document).ready(function() {
+            debugLog('Document ready');
+            
+            // Check if elements exist
+            const cityInput = $('#city-input');
+            const cityButton = $('#city-input-btn');
+            const locationButton = $('#location-btn');
+            
+            debugLog(`Elements found: input=${cityInput.length}, button=${cityButton.length}, location=${locationButton.length}`);
+            
+            if (cityInput.length === 0 || cityButton.length === 0) {
+                debugLog('ERROR: Required elements not found!');
+                return;
+            }
+            
+            // Add event handlers
+            cityButton.on('click', function(e) {
+                e.preventDefault();
+                const cityName = cityInput.val().trim();
+                debugLog(`Search button clicked for: "${cityName}"`);
+                if (cityName) {
+                    searchWeather(cityName);
+                } else {
+                    showSimpleToast('Please enter a city name', 'warning');
+                }
+            });
+            
+            cityInput.on('keypress', function(e) {
+                if (e.which === 13) {
+                    debugLog('Enter key pressed');
+                    e.preventDefault();
+                    cityButton.trigger('click');
+                }
+            });
+            
+            locationButton.on('click', function(e) {
+                e.preventDefault();
+                debugLog('Location button clicked');
+                if ('geolocation' in navigator) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            debugLog(`Location obtained: ${position.coords.latitude}, ${position.coords.longitude}`);
+                            searchWeatherByCoords(position.coords.latitude, position.coords.longitude);
+                        },
+                        (error) => {
+                            debugLog(`Geolocation error: ${error.message}`);
+                            showSimpleToast('Unable to get location', 'error');
+                        }
+                    );
+                } else {
+                    showSimpleToast('Geolocation not supported', 'error');
+                }
+            });
+            
+            debugLog('Event handlers attached');
+            
+            // Test search on load
+            setTimeout(() => {
+                debugLog('Auto-searching for London...');
+                searchWeather('London');
+            }, 1000);
+        });
+
+        async function searchWeather(cityName) {
+            const url = `${CONFIG.API.OPENWEATHER.BASE_URL}/weather?q=${cityName}&appid=${CONFIG.API.OPENWEATHER.KEY}&units=metric`;
+            debugLog(`Fetching: ${url}`);
+            
+            $('#loading-overlay').show();
+            
+            try {
+                const response = await fetch(url);
+                debugLog(`Response status: ${response.status}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    debugLog(`Weather data received for: ${data.name}`);
+                    displayWeather(data);
+                    showSimpleToast(`Weather loaded for ${data.name}!`, 'success');
+                } else {
+                    const errorData = await response.json().catch(() => ({}));
+                    debugLog(`API Error: ${response.status} - ${errorData.message || 'Unknown'}`);
+                    showSimpleToast(`API Error: ${response.status}`, 'error');
+                }
+            } catch (error) {
+                debugLog(`Network error: ${error.message}`);
+                showSimpleToast(`Network Error: ${error.message}`, 'error');
+            } finally {
+                $('#loading-overlay').hide();
+            }
+        }
+
+        async function searchWeatherByCoords(lat, lon) {
+            const url = `${CONFIG.API.OPENWEATHER.BASE_URL}/weather?lat=${lat}&lon=${lon}&appid=${CONFIG.API.OPENWEATHER.KEY}&units=metric`;
+            debugLog(`Fetching by coords: ${url}`);
+            
+            $('#loading-overlay').show();
+            
+            try {
+                const response = await fetch(url);
+                if (response.ok) {
+                    const data = await response.json();
+                    displayWeather(data);
+                    showSimpleToast(`Weather loaded for ${data.name}!`, 'success');
+                } else {
+                    showSimpleToast('Unable to get weather for location', 'error');
+                }
+            } catch (error) {
+                debugLog(`Error: ${error.message}`);
+                showSimpleToast(`Error: ${error.message}`, 'error');
+            } finally {
+                $('#loading-overlay').hide();
+            }
+        }
+
+        function displayWeather(data) {
+            debugLog(`Displaying weather for: ${data.name}`);
+            
+            $('#city-name').text(`${data.name}, ${data.sys.country}`);
+            $('#current-date').text(moment().format('MMMM Do YYYY, h:mm A'));
+            $('#temperature').text(`${Math.round(data.main.temp)}°C`);
+            $('#description').text(data.weather[0].description);
+            $('#wind-speed').text(`${Math.round((data.wind?.speed || 0) * 3.6)} km/h`);
+            $('#humidity').text(`${data.main.humidity}%`);
+            
+            const iconUrl = `https://openweathermap.org/img/wn/${data.weather[0].icon}@4x.png`;
+            $('#weather-icon').attr('src', iconUrl);
+            $('#weather-icon').attr('alt', `Weather icon showing ${data.weather[0].description}`);
+            
+            $('#current-weather-info').fadeIn();
+            
+            debugLog('Weather display updated');
+        }
+    </script>
+</body>
+</html>

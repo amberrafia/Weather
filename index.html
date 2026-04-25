@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="description" content="Comprehensive weather application with hourly forecasts, alerts, and radar maps">
+	<link rel="stylesheet" href="styles.css">
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap">
+	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+	<title>Weather Features - Comprehensive Weather Application</title>
+</head>
+
+<body>
+	<!-- Main Application Container -->
+	<div class="app-container">
+		<!-- Header Section -->
+		<header class="app-header">
+			<h1 class="app-title">
+				<i class="fas fa-cloud-sun" aria-hidden="true"></i> 
+				<span>Weather Features</span>
+			</h1>
+			<div class="location-controls">
+				<div class="search-box">
+					<input type="text" id="city-input" placeholder="Search for a city..." aria-label="City search input">
+					<button id="city-input-btn" aria-label="Search for city">
+						<i class="fas fa-search" aria-hidden="true"></i>
+					</button>
+				</div>
+				<button id="location-btn" class="location-btn" aria-label="Use current location">
+					<i class="fas fa-location-arrow" aria-hidden="true"></i>
+				</button>
+			</div>
+		</header>
+
+		<!-- Weather Alerts Section -->
+		<section id="weather-alerts" class="weather-alerts" role="alert" aria-live="polite">
+			<!-- Dynamic alerts will be inserted here -->
+		</section>
+
+		<!-- Current Weather Section -->
+		<section class="current-weather-section">
+			<div class="weather-card current-weather">
+				<div id="current-weather-info" class="animate__animated animate__fadeIn">
+					<div class="location-info">
+						<h2 id="city-name" class="city-name"></h2>
+						<p id="current-date" class="current-date"></p>
+					</div>
+					
+					<div class="weather-main">
+						<img id="weather-icon" src="" alt="" class="weather-icon">
+						<div class="temp-section">
+							<h3 id="temperature" class="temperature"></h3>
+							<p id="description" class="description"></p>
+						</div>
+					</div>
+					
+					<div class="weather-details">
+						<div class="detail-item">
+							<i class="fas fa-wind" aria-hidden="true"></i>
+							<div>
+								<p class="detail-label">Wind Speed</p>
+								<p id="wind-speed" class="detail-value"></p>
+							</div>
+						</div>
+						<div class="detail-item">
+							<i class="fas fa-tint" aria-hidden="true"></i>
+							<div>
+								<p class="detail-label">Humidity</p>
+								<p id="humidity" class="detail-value"></p>
+							</div>
+						</div>
+						<div class="detail-item">
+							<i class="fas fa-compress-arrows-alt" aria-hidden="true"></i>
+							<div>
+								<p class="detail-label">Pressure</p>
+								<p id="pressure" class="detail-value"></p>
+							</div>
+						</div>
+						<div class="detail-item">
+							<i class="fas fa-eye" aria-hidden="true"></i>
+							<div>
+								<p class="detail-label">Visibility</p>
+								<p id="visibility" class="detail-value"></p>
+							</div>
+						</div>
+						<div class="detail-item">
+							<i class="fas fa-sun" aria-hidden="true"></i>
+							<div>
+								<p class="detail-label">UV Index</p>
+								<p id="uv-index" class="detail-value"></p>
+							</div>
+						</div>
+						<div class="detail-item">
+							<i class="fas fa-thermometer-half" aria-hidden="true"></i>
+							<div>
+								<p class="detail-label">Feels Like</p>
+								<p id="feels-like" class="detail-value"></p>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Rain Prediction Section -->
+		<section class="rain-prediction-section">
+			<div class="weather-card rain-prediction">
+				<h3 class="section-title">
+					<i class="fas fa-cloud-rain" aria-hidden="true"></i>
+					30-Minute Rain Prediction
+				</h3>
+				<div id="rain-prediction-content">
+					<p id="rain-prediction-message" class="prediction-message">Analyzing weather patterns...</p>
+					<div id="rain-prediction-details" class="prediction-details">
+						<div class="prediction-item">
+							<span class="prediction-label">Confidence:</span>
+							<span id="rain-confidence" class="prediction-value">--</span>
+						</div>
+						<div class="prediction-item">
+							<span class="prediction-label">Intensity:</span>
+							<span id="rain-intensity" class="prediction-value">--</span>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Hourly Forecast Section -->
+		<section class="hourly-forecast-section">
+			<div class="weather-card hourly-forecast">
+				<h3 class="section-title">
+					<i class="fas fa-clock" aria-hidden="true"></i>
+					24-Hour Forecast
+				</h3>
+				<div id="hourly-forecast-container" class="hourly-container">
+					<!-- Dynamic hourly forecast items will be inserted here -->
+				</div>
+			</div>
+		</section>
+
+		<!-- Daily Forecast Section -->
+		<section class="daily-forecast-section">
+			<div class="weather-card daily-forecast">
+				<h3 class="section-title">
+					<i class="fas fa-calendar-week" aria-hidden="true"></i>
+					7-Day Forecast
+				</h3>
+				<div id="daily-forecast-container" class="daily-container">
+					<!-- Dynamic daily forecast items will be inserted here -->
+				</div>
+			</div>
+		</section>
+
+		<!-- Interactive Radar Map Section -->
+		<section class="radar-map-section">
+			<div class="weather-card radar-map">
+				<h3 class="section-title">
+					<i class="fas fa-satellite-dish" aria-hidden="true"></i>
+					Weather Radar
+				</h3>
+				<div id="radar-map-container" class="map-container">
+					<div id="radar-map" class="radar-map-display"></div>
+					<div class="map-controls">
+						<button id="radar-play-btn" class="map-control-btn" aria-label="Play radar animation">
+							<i class="fas fa-play" aria-hidden="true"></i>
+						</button>
+						<button id="radar-refresh-btn" class="map-control-btn" aria-label="Refresh radar data">
+							<i class="fas fa-sync-alt" aria-hidden="true"></i>
+						</button>
+					</div>
+					<div id="radar-timestamp" class="radar-timestamp"></div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Severe Weather Warnings Section -->
+		<section class="severe-weather-section">
+			<div class="weather-card severe-weather">
+				<h3 class="section-title">
+					<i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+					Severe Weather Warnings
+				</h3>
+				<div id="severe-weather-content">
+					<p id="no-warnings-message" class="no-warnings">No severe weather warnings at this time.</p>
+					<div id="warnings-container" class="warnings-container">
+						<!-- Dynamic warning items will be inserted here -->
+					</div>
+				</div>
+			</div>
+		</section>
+	</div>
+
+	<!-- Loading Overlay -->
+	<div id="loading-overlay" class="loading-overlay">
+		<div class="loading-spinner">
+			<i class="fas fa-spinner fa-spin" aria-hidden="true"></i>
+			<p>Loading weather data...</p>
+		</div>
+	</div>
+
+	<!-- Error Modal -->
+	<div id="error-modal" class="modal" role="dialog" aria-labelledby="error-title" aria-hidden="true">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h4 id="error-title">Error</h4>
+				<button class="modal-close" aria-label="Close error dialog">&times;</button>
+			</div>
+			<div class="modal-body">
+				<p id="error-message"></p>
+			</div>
+			<div class="modal-footer">
+				<button id="error-retry-btn" class="btn btn-primary">Retry</button>
+				<button id="error-close-btn" class="btn btn-secondary">Close</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- Scripts -->
+	<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+	<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+	<script src="js/config.js"></script>
+	<script src="js/utils.js"></script>
+	<script src="js/models.js"></script>
+	<script src="js/services/LocationService.js"></script>
+	<script src="js/services/WeatherService.js"></script>
+	<script src="js/services/AlertManager.js"></script>
+	<script src="js/components/ForecastDisplay.js"></script>
+	<script src="js/components/DailyForecastDisplay.js"></script>
+	<script src="js/components/RadarMap.js"></script>
+	<script src="js/WeatherApp.js"></script>
+	<script src="script.js"></script>
+</body>
+</html>

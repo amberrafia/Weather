@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .search-box { margin: 20px 0; }
+        input { padding: 10px; margin: 5px; }
+        button { padding: 10px 15px; margin: 5px; }
+        #result { margin: 20px 0; padding: 20px; border: 1px solid #ccc; }
+        .loading { color: blue; }
+        .error { color: red; }
+        .success { color: green; }
+    </style>
+</head>
+<body>
+    <h1>Weather App Search Test</h1>
+    
+    <div class="search-box">
+        <input type="text" id="city-input" placeholder="Enter city name" value="London">
+        <button id="city-input-btn">Search Weather</button>
+        <button id="location-btn">Use My Location</button>
+    </div>
+    
+    <div id="result">
+        <p>Enter a city name and click search to test the weather API.</p>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        const API_KEY = 'f00c38e0279b7bc85480c3fe775d518c';
+        const API_URL = 'https://api.openweathermap.org/data/2.5/weather';
+        
+        $(document).ready(function() {
+            console.log('Test page loaded');
+            
+            // Search button click
+            $('#city-input-btn').on('click', function() {
+                const cityName = $('#city-input').val().trim();
+                console.log('Search clicked for:', cityName);
+                if (cityName) {
+                    searchWeather(cityName);
+                } else {
+                    showResult('Please enter a city name', 'error');
+                }
+            });
+            
+            // Enter key support
+            $('#city-input').on('keypress', function(e) {
+                if (e.which === 13) {
+                    $('#city-input-btn').click();
+                }
+            });
+            
+            // Location button
+            $('#location-btn').on('click', function() {
+                console.log('Location button clicked');
+                if ('geolocation' in navigator) {
+                    showResult('Getting your location...', 'loading');
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            console.log('Location obtained:', position.coords);
+                            searchWeatherByCoords(position.coords.latitude, position.coords.longitude);
+                        },
+                        (error) => {
+                            console.error('Geolocation error:', error);
+                            showResult('Unable to get your location: ' + error.message, 'error');
+                        }
+                    );
+                } else {
+                    showResult('Geolocation is not supported by your browser', 'error');
+                }
+            });
+            
+            // Test with London on load
+            searchWeather('London');
+        });
+        
+        async function searchWeather(cityName) {
+            const url = `${API_URL}?q=${cityName}&appid=${API_KEY}&units=metric`;
+            console.log('Fetching:', url);
+            
+            showResult('Loading weather data...', 'loading');
+            
+            try {
+                const response = await fetch(url);
+                console.log('Response status:', response.status);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('Weather data:', data);
+                    displayWeather(data);
+                } else {
+                    const errorData = await response.json().catch(() => ({}));
+                    console.error('API Error:', response.status, errorData);
+                    showResult(`API Error: ${response.status} - ${errorData.message || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                console.error('Network error:', error);
+                showResult(`Network Error: ${error.message}`, 'error');
+            }
+        }
+        
+        async function searchWeatherByCoords(lat, lon) {
+            const url = `${API_URL}?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
+            console.log('Fetching by coords:', url);
+            
+            try {
+                const response = await fetch(url);
+                if (response.ok) {
+                    const data = await response.json();
+                    displayWeather(data);
+                } else {
+                    showResult('Unable to get weather for your location', 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showResult(`Error: ${error.message}`, 'error');
+            }
+        }
+        
+        function displayWeather(data) {
+            const html = `
+                <h3>${data.name}, ${data.sys.country}</h3>
+                <p><strong>Temperature:</strong> ${Math.round(data.main.temp)}°C</p>
+                <p><strong>Feels like:</strong> ${Math.round(data.main.feels_like)}°C</p>
+                <p><strong>Description:</strong> ${data.weather[0].description}</p>
+                <p><strong>Humidity:</strong> ${data.main.humidity}%</p>
+                <p><strong>Wind:</strong> ${Math.round(data.wind?.speed * 3.6 || 0)} km/h</p>
+                <p><strong>Pressure:</strong> ${data.main.pressure} hPa</p>
+            `;
+            showResult(html, 'success');
+        }
+        
+        function showResult(content, type) {
+            const result = $('#result');
+            result.removeClass('loading error success').addClass(type);
+            result.html(content);
+        }
+    </script>
+</body>
+</html>
